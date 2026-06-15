@@ -1,4 +1,4 @@
-#!/usr/bin/env tsx
+#!/usr/bin/env node
 import { readdirSync, statSync } from 'fs';
 import { resolve, extname } from 'path';
 import { scoreRepo, buildRepoLineCounts } from './repo-reader.js';

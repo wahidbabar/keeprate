@@ -1,14 +1,23 @@
 {
   "name": "keeprate",
   "version": "0.1.0",
+  "description": "Measure how much of an AI coding agent's output survives in your repo",
+  "keywords": ["claude-code", "ai", "coding-agent", "metrics", "keep-rate"],
+  "license": "MIT",
   "type": "module",
+  "main": "./dist/cli.js",
   "bin": {
-    "keeprate": "./src/cli.ts"
+    "keeprate": "./dist/cli.js"
   },
+  "files": [
+    "dist/"
+  ],
   "scripts": {
+    "build": "tsc",
     "test": "vitest run",
     "test:watch": "vitest",
-    "keeprate": "tsx src/cli.ts"
+    "keeprate": "tsx src/cli.ts",
+    "prepublishOnly": "npm run build && npm test"
   },
   "devDependencies": {
     "@types/node": "^25.9.3",
