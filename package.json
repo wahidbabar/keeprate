@@ -2,15 +2,22 @@
   "name": "keeprate",
   "version": "0.1.0",
   "type": "module",
+  "bin": {
+    "keeprate": "./src/cli.ts"
+  },
   "scripts": {
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "keeprate": "tsx src/cli.ts"
   },
   "devDependencies": {
+    "@types/node": "^25.9.3",
+    "tsx": "^4.22.4",
     "typescript": "^5.5.0",
     "vitest": "^2.0.0"
   },
   "allowScripts": {
-    "esbuild@0.21.5": true
+    "esbuild@0.21.5": true,
+    "esbuild@0.28.1": true
   }
 }
