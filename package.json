@@ -2,12 +2,18 @@
   "name": "keeprate",
   "version": "0.1.0",
   "description": "Measure how much of an AI coding agent's output survives in your repo",
-  "keywords": ["claude-code", "ai", "coding-agent", "metrics", "keep-rate"],
+  "keywords": [
+    "claude-code",
+    "ai",
+    "coding-agent",
+    "metrics",
+    "keep-rate"
+  ],
   "license": "MIT",
   "type": "module",
   "main": "./dist/cli.js",
   "bin": {
-    "keeprate": "./dist/cli.js"
+    "keeprate": "dist/cli.js"
   },
   "files": [
     "dist/"
