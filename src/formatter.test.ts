@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { formatReport } from './formatter.js';
-import type { OverallScore, SessionScore } from './scorer.js';
+import { formatReport, formatDetails } from './formatter.js';
+import type { OverallScore, SessionScore, LineResult } from './scorer.js';
 
 function makeSession(overrides: Partial<SessionScore> = {}): SessionScore {
   return {
@@ -92,5 +92,66 @@ describe('formatReport', () => {
     expect(row(30 * 60_000)).toContain('30m');
     expect(row(5 * 3_600_000)).toContain('5h');
     expect(row(3 * 86_400_000)).toContain('3d');
+  });
+});
+
+// ── formatDetails ────────────────────────────────────────────────────────────
+
+function makeLine(overrides: Partial<LineResult>): LineResult {
+  return { original: 'x', normalized: 'x', kept: false, trivial: false, ...overrides };
+}
+
+function detailScore(lines: LineResult[]): OverallScore {
+  const kept = lines.filter((l) => !l.trivial && l.kept).length;
+  const scored = lines.filter((l) => !l.trivial).length;
+  return {
+    sessions: [{
+      sessionFile: 'test.jsonl',
+      totalScored: scored,
+      kept,
+      keepRate: scored === 0 ? 0 : kept / scored,
+      ageMs: 0,
+      lines,
+    }],
+    totalScored: scored,
+    totalKept: kept,
+    keepRate: scored === 0 ? 0 : kept / scored,
+  };
+}
+
+describe('formatDetails', () => {
+  it('includes kept lines and excludes trivial ones', () => {
+    const lines = [
+      makeLine({ normalized: 'const x = 1;', kept: true }),
+      makeLine({ normalized: 'const y = 2;', kept: false }),
+      makeLine({ normalized: '}', kept: false, trivial: true }),
+    ];
+    const counts = new Map([['const x = 1;', 1], ['const y = 2;', 0]]);
+    const out = formatDetails(detailScore(lines), counts);
+    expect(out).toContain('const x = 1;');
+    expect(out).toContain('const y = 2;');
+    expect(out).not.toContain('  }');
+  });
+
+  it('counts unique vs multi-match kept lines', () => {
+    const lines = [
+      makeLine({ normalized: 'const x = 1;', kept: true }),     // appears once → unique
+      makeLine({ normalized: 'import foo from "bar";', kept: true }), // appears 3 times → multi
+    ];
+    const counts = new Map([['const x = 1;', 1], ['import foo from "bar";', 3]]);
+    const out = formatDetails(detailScore(lines), counts);
+    expect(out).toContain('1 of 2 kept lines appear exactly once');
+    expect(out).toContain('1 of 2 kept lines match something that appears 2+');
+  });
+
+  it('deduplicates repeated lines in the sample', () => {
+    const lines = [
+      makeLine({ normalized: 'const x = 1;', kept: true }),
+      makeLine({ normalized: 'const x = 1;', kept: true }), // duplicate
+    ];
+    const counts = new Map([['const x = 1;', 1]]);
+    const out = formatDetails(detailScore(lines), counts);
+    // Should show "sample 1 of 1 unique" not "1 of 2"
+    expect(out).toContain('1 of 1 unique');
   });
 });

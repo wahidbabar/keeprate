@@ -1,27 +1,32 @@
 #!/usr/bin/env tsx
 import { readdirSync, statSync } from 'fs';
 import { resolve, extname } from 'path';
-import { scoreRepo } from './repo-reader.js';
-import { formatReport } from './formatter.js';
+import { scoreRepo, buildRepoLineCounts } from './repo-reader.js';
+import { formatReport, formatDetails } from './formatter.js';
 
 interface Args {
   sessionsPath: string;
   repo: string;
+  details: boolean;
 }
 
 function parseArgs(argv: string[]): Args {
   let sessionsPath = './fixtures';
   let repo = '.';
+  let details = false;
 
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === '--repo' && argv[i + 1] !== undefined) {
+    const arg = argv[i];
+    if (arg === '--repo' && argv[i + 1] !== undefined) {
       repo = argv[++i];
-    } else if (!argv[i].startsWith('--')) {
-      sessionsPath = argv[i];
+    } else if (arg === '--details' || arg === '--verbose') {
+      details = true;
+    } else if (!arg.startsWith('--')) {
+      sessionsPath = arg;
     }
   }
 
-  return { sessionsPath, repo };
+  return { sessionsPath, repo, details };
 }
 
 function collectSessionFiles(sessionsPath: string): string[] {
@@ -39,7 +44,7 @@ function collectSessionFiles(sessionsPath: string): string[] {
   }
 }
 
-const { sessionsPath, repo } = parseArgs(process.argv.slice(2));
+const { sessionsPath, repo, details } = parseArgs(process.argv.slice(2));
 const sessionFiles = collectSessionFiles(sessionsPath);
 
 if (sessionFiles.length === 0) {
@@ -47,5 +52,11 @@ if (sessionFiles.length === 0) {
   process.exit(0);
 }
 
-const score = scoreRepo(sessionFiles, resolve(repo));
+const repoRoot = resolve(repo);
+const score = scoreRepo(sessionFiles, repoRoot);
 console.log(formatReport(score));
+
+if (details) {
+  const counts = buildRepoLineCounts(repoRoot);
+  console.log(formatDetails(score, counts));
+}

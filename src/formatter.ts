@@ -1,6 +1,63 @@
 import { basename } from 'path';
 import type { OverallScore } from './scorer.js';
 
+function sample<T>(arr: T[], n: number): T[] {
+  if (arr.length <= n) return [...arr];
+  const step = arr.length / n;
+  return Array.from({ length: n }, (_, i) => arr[Math.floor(i * step)]);
+}
+
+function rule(label: string): string {
+  return `── ${label} ` + '─'.repeat(Math.max(0, 60 - label.length - 4));
+}
+
+export function formatDetails(
+  score: OverallScore,
+  counts: Map<string, number>,
+  sampleSize = 18,
+): string {
+  const seenKept = new Set<string>();
+  const seenNotKept = new Set<string>();
+  const keptLines: string[] = [];
+  const notKeptLines: string[] = [];
+
+  for (const s of score.sessions) {
+    for (const l of s.lines) {
+      if (l.trivial) continue;
+      if (l.kept && !seenKept.has(l.normalized)) {
+        seenKept.add(l.normalized);
+        keptLines.push(l.normalized);
+      } else if (!l.kept && !seenNotKept.has(l.normalized)) {
+        seenNotKept.add(l.normalized);
+        notKeptLines.push(l.normalized);
+      }
+    }
+  }
+
+  const keptSample = sample(keptLines, sampleSize);
+  const notKeptSample = sample(notKeptLines, sampleSize);
+
+  const uniqueKept = keptLines.filter((l) => (counts.get(l) ?? 0) === 1).length;
+  const multiKept = keptLines.length - uniqueKept;
+
+  const parts: string[] = [];
+
+  parts.push(rule(`Kept (sample ${keptSample.length} of ${keptLines.length} unique)`));
+  for (const line of keptSample) parts.push(`  ${line}`);
+  parts.push('');
+
+  parts.push(rule(`Not Kept (sample ${notKeptSample.length} of ${notKeptLines.length} unique)`));
+  for (const line of notKeptSample) parts.push(`  ${line}`);
+  parts.push('');
+
+  parts.push(rule('Uniqueness'));
+  parts.push(`  ${uniqueKept} of ${keptLines.length} kept lines appear exactly once in the repo  (strong signal)`);
+  parts.push(`  ${multiKept} of ${keptLines.length} kept lines match something that appears 2+ times  (weaker signal)`);
+  parts.push('');
+
+  return parts.join('\n');
+}
+
 function formatAge(ms: number): string {
   if (ms <= 0) return '—';
   const min = Math.floor(ms / 60_000);
